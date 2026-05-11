@@ -1,0 +1,205 @@
+<?xml version="1.0"?>
+<!--
+  UR5 robot with a simple two-finger gripper for blood sample tube manipulation.
+  Uses mock_components/GenericSystem for simulation (no physical hardware needed).
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="ur5">
+
+  <!-- Arguments -->
+  <xacro:arg name="name" default="ur"/>
+  <xacro:arg name="ur_type" default="ur5"/>
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <xacro:arg name="force_abs_paths" default="false"/>
+  <xacro:arg name="mock_sensor_commands" default="false"/>
+  <xacro:arg name="initial_positions_file" default="$(find ur_description)/config/initial_positions.yaml"/>
+
+  <!-- UR description macro -->
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+
+  <xacro:property name="initial_positions_file" default="$(arg initial_positions_file)"/>
+  <xacro:property name="tf_prefix_val" value="$(arg tf_prefix)"/>
+
+  <!-- World link -->
+  <link name="world"/>
+
+  <!-- UR5 arm -->
+  <xacro:ur_robot
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    parent="world"
+    joint_limits_parameters_file="$(find ur_description)/config/$(arg ur_type)/joint_limits.yaml"
+    kinematics_parameters_file="$(find ur_description)/config/$(arg ur_type)/default_kinematics.yaml"
+    physical_parameters_file="$(find ur_description)/config/$(arg ur_type)/physical_parameters.yaml"
+    visual_parameters_file="$(find ur_description)/config/$(arg ur_type)/visual_parameters.yaml"
+    safety_limits="$(arg safety_limits)"
+    safety_pos_margin="$(arg safety_pos_margin)"
+    safety_k_position="$(arg safety_k_position)"
+    force_abs_paths="$(arg force_abs_paths)"
+  >
+    <!-- Mount the robot on the table surface -->
+    <origin xyz="0.0 0.0 0.42" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <!-- ========== ros2_control (Gazebo Sim hardware interface) ========== -->
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <!-- UR5 joints -->
+    <joint name="${tf_prefix_val}shoulder_pan_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="${tf_prefix_val}shoulder_lift_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">-1.5708</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="${tf_prefix_val}elbow_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">1.5708</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="${tf_prefix_val}wrist_1_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">-1.5708</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="${tf_prefix_val}wrist_2_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">-1.5708</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="${tf_prefix_val}wrist_3_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <!-- Gripper joints -->
+    <joint name="${tf_prefix_val}gripper_left_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="${tf_prefix_val}gripper_right_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <!-- Gazebo gz_ros2_control plugin -->
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find blood_sample_bringup)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- ========== Simple Gripper ========== -->
+  <!-- Gripper base (attached to tool0) -->
+  <link name="${tf_prefix_val}gripper_base_link">
+    <visual>
+      <geometry>
+        <box size="0.06 0.04 0.02"/>
+      </geometry>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <material name="gripper_grey">
+        <color rgba="0.5 0.5 0.5 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.06 0.04 0.02"/>
+      </geometry>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="0.1"/>
+      <origin xyz="0 0 0.01"/>
+      <inertia ixx="0.00001" iyy="0.00001" izz="0.00001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <joint name="${tf_prefix_val}gripper_base_joint" type="fixed">
+    <parent link="${tf_prefix_val}tool0"/>
+    <child link="${tf_prefix_val}gripper_base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Left finger -->
+  <link name="${tf_prefix_val}gripper_left_finger">
+    <visual>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <material name="gripper_dark">
+        <color rgba="0.3 0.3 0.3 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="0.02"/>
+      <origin xyz="0 0 0.02"/>
+      <inertia ixx="0.000001" iyy="0.000001" izz="0.000001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <joint name="${tf_prefix_val}gripper_left_joint" type="prismatic">
+    <parent link="${tf_prefix_val}gripper_base_link"/>
+    <child link="${tf_prefix_val}gripper_left_finger"/>
+    <origin xyz="0 0.012 0.02" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.01" upper="0.005" effort="10" velocity="0.1"/>
+  </joint>
+
+  <!-- Right finger -->
+  <link name="${tf_prefix_val}gripper_right_finger">
+    <visual>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <material name="gripper_dark">
+        <color rgba="0.3 0.3 0.3 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="0.02"/>
+      <origin xyz="0 0 0.02"/>
+      <inertia ixx="0.000001" iyy="0.000001" izz="0.000001" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <joint name="${tf_prefix_val}gripper_right_joint" type="prismatic">
+    <parent link="${tf_prefix_val}gripper_base_link"/>
+    <child link="${tf_prefix_val}gripper_right_finger"/>
+    <origin xyz="0 -0.012 0.02" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.01" upper="0.005" effort="10" velocity="0.1"/>
+  </joint>
+
+  <!-- Gripper TCP (tool center point) -->
+  <link name="${tf_prefix_val}gripper_tcp"/>
+  <joint name="${tf_prefix_val}gripper_tcp_joint" type="fixed">
+    <parent link="${tf_prefix_val}gripper_base_link"/>
+    <child link="${tf_prefix_val}gripper_tcp"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+  </joint>
+
+</robot>

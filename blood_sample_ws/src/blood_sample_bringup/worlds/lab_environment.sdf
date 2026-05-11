@@ -1,0 +1,473 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="blood_sample_lab">
+    <!-- Physics -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- Plugins -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+
+    <!-- Lighting -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <light type="point" name="lab_light_1">
+      <pose>0 0 3 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>10</range>
+        <constant>0.5</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+    </light>
+
+    <!-- Ground Plane -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Laboratory Table -->
+    <model name="lab_table">
+      <static>true</static>
+      <pose>0 0 0.4 0 0 0</pose>
+      <link name="table_top">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.8 1.2 0.04</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.8 1.2 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.7 0.7 0.7 1</ambient>
+            <diffuse>0.8 0.8 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <!-- Table legs -->
+      <link name="leg_1">
+        <pose>-0.8 -0.5 -0.2 0 0 0</pose>
+        <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
+          <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leg_2">
+        <pose>0.8 -0.5 -0.2 0 0 0</pose>
+        <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
+          <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leg_3">
+        <pose>-0.8 0.5 -0.2 0 0 0</pose>
+        <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
+          <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="leg_4">
+        <pose>0.8 0.5 -0.2 0 0 0</pose>
+        <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
+          <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Input Tray (holds sample tubes in a 3x4 grid) -->
+    <model name="input_tray">
+      <static>true</static>
+      <pose>-0.5 0.0 0.44 0 0 0</pose>
+      <link name="tray_base">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.20 0.28 0.02</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.20 0.28 0.02</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.6 1</ambient>
+            <diffuse>0.3 0.3 0.7 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Output Trays (8 trays for A+, A-, B+, B-, AB+, AB-, O+, O-) -->
+    <!-- Row 1: A+, A-, B+, B- -->
+    <model name="output_tray_a_pos">
+      <static>true</static>
+      <pose>0.3 -0.40 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.8 0.2 0.2 1</ambient><diffuse>0.9 0.3 0.3 1</diffuse></material></visual></link>
+    </model>
+    <model name="output_tray_a_neg">
+      <static>true</static>
+      <pose>0.45 -0.40 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.8 0.4 0.2 1</ambient><diffuse>0.9 0.5 0.3 1</diffuse></material></visual></link>
+    </model>
+    <model name="output_tray_b_pos">
+      <static>true</static>
+      <pose>0.60 -0.40 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.2 0.6 0.2 1</ambient><diffuse>0.3 0.7 0.3 1</diffuse></material></visual></link>
+    </model>
+    <model name="output_tray_b_neg">
+      <static>true</static>
+      <pose>0.75 -0.40 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.2 0.8 0.4 1</ambient><diffuse>0.3 0.9 0.5 1</diffuse></material></visual></link>
+    </model>
+
+    <!-- Row 2: AB+, AB-, O+, O- -->
+    <model name="output_tray_ab_pos">
+      <static>true</static>
+      <pose>0.3 -0.25 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.6 0.2 0.6 1</ambient><diffuse>0.7 0.3 0.7 1</diffuse></material></visual></link>
+    </model>
+    <model name="output_tray_ab_neg">
+      <static>true</static>
+      <pose>0.45 -0.25 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.6 0.4 0.6 1</ambient><diffuse>0.7 0.5 0.7 1</diffuse></material></visual></link>
+    </model>
+    <model name="output_tray_o_pos">
+      <static>true</static>
+      <pose>0.60 -0.25 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.2 0.2 0.8 1</ambient><diffuse>0.3 0.3 0.9 1</diffuse></material></visual></link>
+    </model>
+    <model name="output_tray_o_neg">
+      <static>true</static>
+      <pose>0.75 -0.25 0.44 0 0 0</pose>
+      <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material><ambient>0.4 0.4 0.8 1</ambient><diffuse>0.5 0.5 0.9 1</diffuse></material></visual></link>
+    </model>
+
+    <!-- Scanning Station (fixed camera mount) -->
+    <model name="scan_station">
+      <static>true</static>
+      <pose>0.0 0.35 0.44 0 0 0</pose>
+      <link name="base">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.15 0.15 0.02</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.15 0.15 0.02</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.4 0.4 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <!-- Camera mount pole -->
+      <link name="camera_pole">
+        <pose>0 0 0.20 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>0.01</radius>
+              <length>0.40</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>0.01</radius>
+              <length>0.40</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.4 0.4 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <!-- Camera sensor -->
+      <link name="camera_link">
+        <pose>0.12 0 0.08 0 0 3.14159</pose>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.04 0.04 0.04</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.04 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.1 0.1 0.1 1</ambient>
+            <diffuse>0.2 0.2 0.2 1</diffuse>
+          </material>
+        </visual>
+        <sensor name="scan_camera" type="camera">
+          <camera>
+            <horizontal_fov>0.55</horizontal_fov>
+            <image>
+              <width>1280</width>
+              <height>960</height>
+            </image>
+            <clip>
+              <near>0.01</near>
+              <far>10</far>
+            </clip>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>30</update_rate>
+          <visualize>true</visualize>
+          <topic>scan_camera/image_raw</topic>
+        </sensor>
+      </link>
+    </model>
+
+    <!-- Sample Tube 1 (A+ blood type) -->
+    <model name="sample_tube_1">
+      <pose>-0.54 -0.06 0.50 0 0 0</pose>
+      <link name="tube">
+        <inertial>
+          <mass>0.015</mass>
+          <inertia>
+            <ixx>0.0000015</ixx><iyy>0.0000015</iyy><izz>0.0000003</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>0.006</radius>
+              <length>0.075</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>0.006</radius>
+              <length>0.075</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.8 0.1 0.1 1</ambient>
+            <diffuse>0.9 0.2 0.2 1</diffuse>
+          </material>
+        </visual>
+        <!-- Barcode label on tube surface -->
+        <visual name="barcode_label">
+          <pose>0.0075 0 0 0 1.5708 0</pose>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0.03 0.03</size>
+            </plane>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>model://blood_sample_bringup/textures/tube_1_barcode.png</albedo_map>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+        <visual name="barcode_top">
+          <pose>0 0 0.040 0 0 0</pose>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0.03 0.03</size>
+            </plane>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>model://blood_sample_bringup/textures/tube_1_barcode.png</albedo_map>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Sample Tube 2 (B- blood type) -->
+    <model name="sample_tube_2">
+      <pose>-0.54 0.00 0.50 0 0 0</pose>
+      <link name="tube">
+        <inertial>
+          <mass>0.015</mass>
+          <inertia>
+            <ixx>0.0000015</ixx><iyy>0.0000015</iyy><izz>0.0000003</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.006</radius><length>0.075</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.006</radius><length>0.075</length></cylinder></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.9 0.2 0.2 1</diffuse></material>
+        </visual>
+        <visual name="barcode_label">
+          <pose>0.0075 0 0 0 1.5708 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.03 0.03</size></plane></geometry>
+          <material><diffuse>1 1 1 1</diffuse>
+            <pbr><metal><albedo_map>model://blood_sample_bringup/textures/tube_2_barcode.png</albedo_map></metal></pbr>
+          </material>
+        </visual>
+        <visual name="barcode_top">
+          <pose>0 0 0.040 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.03 0.03</size></plane></geometry>
+          <material><diffuse>1 1 1 1</diffuse>
+            <pbr><metal><albedo_map>model://blood_sample_bringup/textures/tube_2_barcode.png</albedo_map></metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Sample Tube 3 (O+ blood type) -->
+    <model name="sample_tube_3">
+      <pose>-0.54 0.06 0.50 0 0 0</pose>
+      <link name="tube">
+        <inertial>
+          <mass>0.015</mass>
+          <inertia>
+            <ixx>0.0000015</ixx><iyy>0.0000015</iyy><izz>0.0000003</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.006</radius><length>0.075</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.006</radius><length>0.075</length></cylinder></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.9 0.2 0.2 1</diffuse></material>
+        </visual>
+        <visual name="barcode_label">
+          <pose>0.0075 0 0 0 1.5708 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.03 0.03</size></plane></geometry>
+          <material><diffuse>1 1 1 1</diffuse>
+            <pbr><metal><albedo_map>model://blood_sample_bringup/textures/tube_3_barcode.png</albedo_map></metal></pbr>
+          </material>
+        </visual>
+        <visual name="barcode_top">
+          <pose>0 0 0.040 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.03 0.03</size></plane></geometry>
+          <material><diffuse>1 1 1 1</diffuse>
+            <pbr><metal><albedo_map>model://blood_sample_bringup/textures/tube_3_barcode.png</albedo_map></metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Sample Tube 4 (AB+ blood type) -->
+    <model name="sample_tube_4">
+      <pose>-0.48 -0.06 0.50 0 0 0</pose>
+      <link name="tube">
+        <inertial>
+          <mass>0.015</mass>
+          <inertia>
+            <ixx>0.0000015</ixx><iyy>0.0000015</iyy><izz>0.0000003</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.006</radius><length>0.075</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.006</radius><length>0.075</length></cylinder></geometry>
+          <material><ambient>0.8 0.1 0.1 1</ambient><diffuse>0.9 0.2 0.2 1</diffuse></material>
+        </visual>
+        <visual name="barcode_label">
+          <pose>0.0075 0 0 0 1.5708 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.03 0.03</size></plane></geometry>
+          <material><diffuse>1 1 1 1</diffuse>
+            <pbr><metal><albedo_map>model://blood_sample_bringup/textures/tube_4_barcode.png</albedo_map></metal></pbr>
+          </material>
+        </visual>
+        <visual name="barcode_top">
+          <pose>0 0 0.040 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.03 0.03</size></plane></geometry>
+          <material><diffuse>1 1 1 1</diffuse>
+            <pbr><metal><albedo_map>model://blood_sample_bringup/textures/tube_4_barcode.png</albedo_map></metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
