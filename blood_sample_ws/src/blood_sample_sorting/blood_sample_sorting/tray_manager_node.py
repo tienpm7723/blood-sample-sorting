@@ -21,6 +21,8 @@ TRAY_POSITIONS = {
     'output_tray_ab_neg': {'x': 0.45, 'y': -0.25},
     'output_tray_o_pos':  {'x': 0.60, 'y': -0.25},
     'output_tray_o_neg':  {'x': 0.75, 'y': -0.25},
+    'rejection_tray':     {'x': 0.90, 'y': -0.25},
+    'overflow_tray':      {'x': 0.90, 'y': -0.40},
 }
 
 # Slot offsets within a tray (2x2 grid, each slot ~2cm apart)
@@ -62,18 +64,51 @@ class TrayManagerNode(Node):
 
     def allocate_slot(self, msg: String):
         """Find the next available slot in the requested tray."""
-        tray_id = msg.data.strip()
+        requested_tray_id = msg.data.strip()
+        tray_id = requested_tray_id
 
         if tray_id not in TRAY_POSITIONS:
-            self.get_logger().error(f'Unknown tray: {tray_id}')
-            return
+            self.get_logger().error(
+                f'Unknown tray: {tray_id}. Sending to rejection tray.'
+            )
+            tray_id = 'rejection_tray'
 
         slot_index = self.tray_occupancy[tray_id]
 
+        # If normal tray is full, redirect to overflow tray
         if slot_index >= len(SLOT_OFFSETS):
-            self.get_logger().warn(f'Tray {tray_id} is full!')
+            self.get_logger().warn(
+                f'Tray {tray_id} is full! Redirecting to overflow tray.'
+            )
+
             status_msg = String()
-            status_msg.data = f'FULL:{tray_id}'
+            status_msg.data = f'FULL:{tray_id}:REDIRECT_TO_OVERFLOW'
+            self.status_pub.publish(status_msg)
+
+            tray_id = 'overflow_tray'
+            slot_index = self.tray_occupancy[tray_id]
+
+        # If overflow tray is also full, redirect to rejection tray
+        if slot_index >= len(SLOT_OFFSETS):
+            self.get_logger().warn(
+                'Overflow tray is full! Redirecting to rejection tray.'
+            )
+
+            status_msg = String()
+            status_msg.data = 'FULL:overflow_tray:REDIRECT_TO_REJECTION'
+            self.status_pub.publish(status_msg)
+
+            tray_id = 'rejection_tray'
+            slot_index = self.tray_occupancy[tray_id]
+
+        # If rejection tray is also full, stop safely
+        if slot_index >= len(SLOT_OFFSETS):
+            self.get_logger().error(
+                'Rejection tray is also full. No available slot for placement.'
+            )
+
+            status_msg = String()
+            status_msg.data = 'ERROR:ALL_FALLBACK_TRAYS_FULL'
             self.status_pub.publish(status_msg)
             return
 

@@ -72,14 +72,14 @@
         <collision name="collision">
           <geometry>
             <box>
-              <size>1.8 1.2 0.04</size>
+              <size>2.2 1.2 0.04</size>
             </box>
           </geometry>
         </collision>
         <visual name="visual">
           <geometry>
             <box>
-              <size>1.8 1.2 0.04</size>
+              <size>2.2 1.2 0.04</size>
             </box>
           </geometry>
           <material>
@@ -90,28 +90,28 @@
       </link>
       <!-- Table legs -->
       <link name="leg_1">
-        <pose>-0.8 -0.5 -0.2 0 0 0</pose>
+        <pose>-1.0 -0.5 -0.2 0 0 0</pose>
         <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
         <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
           <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
         </visual>
       </link>
       <link name="leg_2">
-        <pose>0.8 -0.5 -0.2 0 0 0</pose>
+        <pose>1.0 -0.5 -0.2 0 0 0</pose>
         <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
         <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
           <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
         </visual>
       </link>
       <link name="leg_3">
-        <pose>-0.8 0.5 -0.2 0 0 0</pose>
+        <pose>-1.0 0.5 -0.2 0 0 0</pose>
         <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
         <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
           <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
         </visual>
       </link>
       <link name="leg_4">
-        <pose>0.8 0.5 -0.2 0 0 0</pose>
+        <pose>1.0 0.5 -0.2 0 0 0</pose>
         <collision name="collision"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry></collision>
         <visual name="visual"><geometry><cylinder><radius>0.03</radius><length>0.4</length></cylinder></geometry>
           <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.5 0.5 0.5 1</diffuse></material>
@@ -204,6 +204,41 @@
       <link name="tray"><collision name="col"><geometry><box><size>0.10 0.10 0.02</size></box></geometry></collision>
         <visual name="vis"><geometry><box><size>0.10 0.10 0.02</size></box></geometry>
           <material><ambient>0.4 0.4 0.8 1</ambient><diffuse>0.5 0.5 0.9 1</diffuse></material></visual></link>
+    </model>
+
+    <!-- Special Trays: rejection + overflow -->
+    <model name="rejection_tray">
+      <static>true</static>
+      <pose>0.90 -0.25 0.44 0 0 0</pose>
+      <link name="tray">
+        <collision name="col">
+          <geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material>
+            <ambient>0.8 0.8 0.2 1</ambient>
+            <diffuse>0.9 0.9 0.3 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="overflow_tray">
+      <static>true</static>
+      <pose>0.90 -0.40 0.44 0 0 0</pose>
+      <link name="tray">
+        <collision name="col">
+          <geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.10 0.10 0.02</size></box></geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.4 0.4 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
     </model>
 
     <!-- Scanning Station (fixed camera mount) -->
