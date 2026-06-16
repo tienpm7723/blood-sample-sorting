@@ -8,13 +8,13 @@
     </physics>
 
     <!-- Plugins -->
-    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
-    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
-    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
-    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
       <render_engine>ogre2</render_engine>
     </plugin>
-    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+    <plugin filename="ignition-gazebo-contact-system" name="ignition::gazebo::systems::Contact"/>
 
     <!-- Lighting -->
     <light type="directional" name="sun">
@@ -122,7 +122,7 @@
     <!-- Input Tray (holds sample tubes in a 3x4 grid) -->
     <model name="input_tray">
       <static>true</static>
-      <pose>-0.5 0.0 0.44 0 0 0</pose>
+      <pose>0.5 0.0 0.44 0 0 0</pose>
       <link name="tray_base">
         <collision name="collision">
           <geometry>
@@ -332,7 +332,7 @@
 
     <!-- Sample Tube 1 (A+ blood type) -->
     <model name="sample_tube_1">
-      <pose>-0.54 -0.06 0.50 0 0 0</pose>
+      <pose>0.54 -0.06 0.50 0 0 0</pose>
       <link name="tube">
         <inertial>
           <mass>0.015</mass>
@@ -401,7 +401,7 @@
 
     <!-- Sample Tube 2 (B- blood type) -->
     <model name="sample_tube_2">
-      <pose>-0.54 0.00 0.50 0 0 0</pose>
+      <pose>0.54 0.00 0.50 0 0 0</pose>
       <link name="tube">
         <inertial>
           <mass>0.015</mass>
@@ -436,7 +436,7 @@
 
     <!-- Sample Tube 3 (O+ blood type) -->
     <model name="sample_tube_3">
-      <pose>-0.54 0.06 0.50 0 0 0</pose>
+      <pose>0.54 0.06 0.50 0 0 0</pose>
       <link name="tube">
         <inertial>
           <mass>0.015</mass>
@@ -471,7 +471,7 @@
 
     <!-- Sample Tube 4 (AB+ blood type) -->
     <model name="sample_tube_4">
-      <pose>-0.48 -0.06 0.50 0 0 0</pose>
+      <pose>0.48 -0.06 0.50 0 0 0</pose>
       <link name="tube">
         <inertial>
           <mass>0.015</mass>

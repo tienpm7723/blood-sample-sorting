@@ -49,19 +49,19 @@ def generate_launch_description():
         description='Use simulation (Gazebo) clock'
     )
 
-    # Set GZ_SIM_RESOURCE_PATH so Gazebo can find UR meshes
+    # Set IGN_GAZEBO_RESOURCE_PATH so Gazebo can find UR meshes
     ur_description_share = get_package_share_directory('ur_description')
     gz_resource_path = SetEnvironmentVariable(
-        name='GZ_SIM_RESOURCE_PATH',
+        name='IGN_GAZEBO_RESOURCE_PATH',
         value=os.path.dirname(ur_description_share)
         + ':' + os.path.join(ur_description_share, 'meshes')
         + ':' + os.path.dirname(bringup_share),
     )
 
-    # Set GZ_SIM_SYSTEM_PLUGIN_PATH so Gazebo can find gz_ros2_control
+    # Set IGN_GAZEBO_SYSTEM_PLUGIN_PATH so Gazebo can find ign_ros2_control
     gz_plugin_path = SetEnvironmentVariable(
-        name='GZ_SIM_SYSTEM_PLUGIN_PATH',
-        value='/opt/ros/jazzy/lib',
+        name='IGN_GAZEBO_SYSTEM_PLUGIN_PATH',
+        value='/opt/ros/humble/lib',
     )
 
     # ---- Robot Description ----
@@ -81,12 +81,12 @@ def generate_launch_description():
         package='robot_state_publisher',
         executable='robot_state_publisher',
         output='screen',
-        parameters=[robot_description, {'use_sim_time': False}],
+        parameters=[robot_description, {'use_sim_time': True}],
     )
 
     # ---- Gazebo ----
     gazebo = ExecuteProcess(
-        cmd=['gz', 'sim', '-r', world_file],
+        cmd=['ign', 'gazebo', '-r', world_file],
         output='screen',
     )
 
@@ -102,14 +102,16 @@ def generate_launch_description():
         output='screen',
     )
 
-    # Bridge: camera + clock (clock needed by controller_manager which has
-    # use_sim_time forced by gz_ros2_control; RSP uses wall clock so no TF jumps)
+    # Bridge: camera + clock. /clock is required because the whole sim stack
+    # (controller_manager via ign_ros2_control, RSP, and move_group) runs on
+    # sim time; without it move_group can't fetch the current robot state and
+    # plans from a stale default -> the arm never reaches targets accurately.
     gz_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-            '/scan_camera/image_raw@sensor_msgs/msg/Image@gz.msgs.Image',
+            '/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock',
+            '/scan_camera/image_raw@sensor_msgs/msg/Image@ignition.msgs.Image',
         ],
         output='screen',
     )
@@ -158,8 +160,37 @@ def generate_launch_description():
         'blood_sample_bringup', 'config/moveit_controllers.yaml'
     )
     kinematics_yaml = load_yaml('ur_moveit_config', 'config/kinematics.yaml')
+
+    # Humble's ur_moveit_config kinematics.yaml is wrapped in the node-param
+    # format (/**: ros__parameters: robot_description_kinematics: <group>: ...).
+    # Loaded raw and re-wrapped below, move_group would look for the solver at
+    # the wrong depth and bind NO IK solver to the planning group -> OMPL fails
+    # with "Unable to construct goal representation". Unwrap to {group: cfg}.
+    if '/**' in kinematics_yaml:
+        kinematics_yaml = (
+            kinematics_yaml['/**']['ros__parameters']
+            ['robot_description_kinematics']
+        )
     ompl_yaml = load_yaml('ur_moveit_config', 'config/ompl_planning.yaml')
     joint_limits_yaml = load_yaml('ur_moveit_config', 'config/joint_limits.yaml')
+
+    # ur_moveit_config's ompl_planning.yaml only ships planner_configs; it does
+    # NOT declare the planning_plugin/request_adapters. Without those the OMPL
+    # pipeline never configures and move_group silently falls back to CHOMP,
+    # which rejects Cartesian pose goals ("Only joint-space goals are
+    # supported"). Inject them so OMPL is actually used.
+    ompl_yaml.update({
+        'planning_plugin': 'ompl_interface/OMPLPlanner',
+        'request_adapters': ' '.join([
+            'default_planner_request_adapters/AddTimeOptimalParameterization',
+            'default_planner_request_adapters/ResolveConstraintFrames',
+            'default_planner_request_adapters/FixWorkspaceBounds',
+            'default_planner_request_adapters/FixStartStateBounds',
+            'default_planner_request_adapters/FixStartStateCollision',
+            'default_planner_request_adapters/FixStartStatePathConstraints',
+        ]),
+        'start_state_max_bounds_error': 0.1,
+    })
 
     robot_description_kinematics = {
         'robot_description_kinematics': kinematics_yaml
@@ -200,7 +231,7 @@ def generate_launch_description():
             moveit_controllers,
             planning_params,
             trajectory_execution_params,
-            {'use_sim_time': False},
+            {'use_sim_time': True},
         ],
     )
 

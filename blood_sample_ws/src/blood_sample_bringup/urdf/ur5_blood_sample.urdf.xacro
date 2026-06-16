@@ -37,7 +37,6 @@
     safety_limits="$(arg safety_limits)"
     safety_pos_margin="$(arg safety_pos_margin)"
     safety_k_position="$(arg safety_k_position)"
-    force_abs_paths="$(arg force_abs_paths)"
   >
     <!-- Mount the robot on the table surface -->
     <origin xyz="0.0 0.0 0.42" rpy="0 0 0"/>
@@ -46,7 +45,7 @@
   <!-- ========== ros2_control (Gazebo Sim hardware interface) ========== -->
   <ros2_control name="GazeboSimSystem" type="system">
     <hardware>
-      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      <plugin>ign_ros2_control/IgnitionSystem</plugin>
     </hardware>
     <!-- UR5 joints -->
     <joint name="${tf_prefix_val}shoulder_pan_joint">
@@ -94,7 +93,7 @@
 
   <!-- Gazebo gz_ros2_control plugin -->
   <gazebo>
-    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+    <plugin filename="ign_ros2_control-system" name="ign_ros2_control::IgnitionROS2ControlPlugin">
       <parameters>$(find blood_sample_bringup)/config/controllers.yaml</parameters>
     </plugin>
   </gazebo>

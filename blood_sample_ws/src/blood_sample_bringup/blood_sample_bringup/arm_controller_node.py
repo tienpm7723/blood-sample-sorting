@@ -21,11 +21,14 @@ from moveit_msgs.msg import (
     PositionConstraint,
     OrientationConstraint,
     BoundingVolume,
+    PlanningScene,
+    CollisionObject,
 )
 from shape_msgs.msg import SolidPrimitive
 from geometry_msgs.msg import PoseStamped, Pose
 from std_msgs.msg import String
 from sensor_msgs.msg import JointState
+from rclpy.qos import QoSProfile, DurabilityPolicy
 import math
 import subprocess
 
@@ -42,10 +45,10 @@ SAFE_GRASP_CLEARANCE = 0.18
 SAFE_PLACE_CLEARANCE = 0.18
 WORLD_NAME = 'blood_sample_lab'
 TUBE_MODELS = [
-    ('sample_tube_1', -0.54, -0.06),
-    ('sample_tube_2', -0.54, 0.00),
-    ('sample_tube_3', -0.54, 0.06),
-    ('sample_tube_4', -0.48, -0.06),
+    ('sample_tube_1', 0.54, -0.06),
+    ('sample_tube_2', 0.54, 0.00),
+    ('sample_tube_3', 0.54, 0.06),
+    ('sample_tube_4', 0.48, -0.06),
 ]
 
 
@@ -108,6 +111,14 @@ class ArmControllerNode(Node):
         )
         self.sorting_barcode_pub = self.create_publisher(
             String, '/sorting/barcode', 10
+        )
+        # Collision objects into MoveIt's planning scene. TRANSIENT_LOCAL so
+        # move_group still receives the table even if it subscribes late.
+        scene_qos = QoSProfile(
+            depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL
+        )
+        self.planning_scene_pub = self.create_publisher(
+            PlanningScene, '/planning_scene', scene_qos
         )
 
         # State machine
@@ -217,10 +228,10 @@ class ArmControllerNode(Node):
             'orientation: {w: 1.0}'
         )
         cmd = [
-            'gz', 'service',
+            'ign', 'service',
             '-s', f'/world/{WORLD_NAME}/set_pose',
-            '--reqtype', 'gz.msgs.Pose',
-            '--reptype', 'gz.msgs.Boolean',
+            '--reqtype', 'ignition.msgs.Pose',
+            '--reptype', 'ignition.msgs.Boolean',
             '--timeout', '2000',
             '--req', request,
         ]
@@ -308,9 +319,13 @@ class ArmControllerNode(Node):
         orientation_constraint.header = target_pose.header
         orientation_constraint.link_name = 'tool0'
         orientation_constraint.orientation = target_pose.pose.orientation
+        # Keep the tool pointing straight down (tight on x/y), but FREE the yaw
+        # about the vertical approach axis: a top-down pick works at any gripper
+        # rotation, and pinning z forced IK into one wrist config -> contorted,
+        # wide-swinging arm motions, especially reaching the rack behind the base.
         orientation_constraint.absolute_x_axis_tolerance = 0.1
         orientation_constraint.absolute_y_axis_tolerance = 0.1
-        orientation_constraint.absolute_z_axis_tolerance = 0.1
+        orientation_constraint.absolute_z_axis_tolerance = math.pi
         orientation_constraint.weight = 1.0
 
         constraints = Constraints()
@@ -322,6 +337,41 @@ class ArmControllerNode(Node):
         goal.planning_options.replan = False
 
         return goal
+
+    def publish_table_collision(self):
+        """Add the table to the planning scene so MoveIt plans above it.
+
+        The UR5 is bolted to the tabletop (top at z=0.42). Without a collision
+        object there, MoveIt sees empty space below the arm and plans paths
+        that drive straight into the table. Modeled as a solid slab whose TOP
+        sits 1 cm below the base mount (z=0.41) so the robot base / start state
+        is never flagged in collision, while still blocking any downward dive.
+        """
+        table = CollisionObject()
+        table.header.frame_id = 'world'
+        table.id = 'lab_table'
+
+        box = SolidPrimitive()
+        box.type = SolidPrimitive.BOX
+        box.dimensions = [2.2, 1.2, 0.40]  # matches tabletop footprint
+
+        box_pose = Pose()
+        box_pose.position.x = 0.0
+        box_pose.position.y = 0.0
+        box_pose.position.z = 0.21  # top at 0.41, just under the 0.42 mount
+        box_pose.orientation.w = 1.0
+
+        table.primitives.append(box)
+        table.primitive_poses.append(box_pose)
+        table.operation = CollisionObject.ADD
+
+        scene = PlanningScene()
+        scene.is_diff = True
+        scene.world.collision_objects.append(table)
+        self.planning_scene_pub.publish(scene)
+        self.get_logger().info(
+            'Published table collision object to planning scene'
+        )
 
     def send_move_goal(self, target_pose, done_callback=None):
         if self.move_in_progress:
@@ -391,6 +441,9 @@ class ArmControllerNode(Node):
                 self.get_logger().info('Waiting for MoveGroup...')
                 return
             self.get_logger().info('MoveGroup available - starting operations')
+            # Register the table in the planning scene before any motion so
+            # the planner never routes the arm down through the tabletop.
+            self.publish_table_collision()
             self.state = 'IDLE'
 
         elif self.state == 'IDLE':

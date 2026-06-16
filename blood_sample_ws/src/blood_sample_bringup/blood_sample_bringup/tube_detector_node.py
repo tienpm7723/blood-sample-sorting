@@ -13,10 +13,10 @@ from geometry_msgs.msg import PoseStamped
 # Predefined tube positions in the input tray (from world file)
 # Grid layout: 4 tubes in a 2x2 pattern within the input tray
 TUBE_POSITIONS = [
-    {'x': -0.54, 'y': -0.06, 'z': 0.50, 'id': 'sample_tube_1'},
-    {'x': -0.54, 'y':  0.00, 'z': 0.50, 'id': 'sample_tube_2'},
-    {'x': -0.54, 'y':  0.06, 'z': 0.50, 'id': 'sample_tube_3'},
-    {'x': -0.48, 'y': -0.06, 'z': 0.50, 'id': 'sample_tube_4'},
+    {'x': 0.54, 'y': -0.06, 'z': 0.50, 'id': 'sample_tube_1'},
+    {'x': 0.54, 'y':  0.00, 'z': 0.50, 'id': 'sample_tube_2'},
+    {'x': 0.54, 'y':  0.06, 'z': 0.50, 'id': 'sample_tube_3'},
+    {'x': 0.48, 'y': -0.06, 'z': 0.50, 'id': 'sample_tube_4'},
 ]
 
 
